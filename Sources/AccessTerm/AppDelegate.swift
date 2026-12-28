@@ -269,6 +269,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                                           action: #selector(MainViewController.copyBlockOutput(_:)),
                                           keyEquivalent: "o")
         copyOutput.keyEquivalentModifierMask = [.command, .shift]
+        termMenu.addItem(withTitle: "Save Output of This Command…",
+                         action: #selector(MainViewController.saveBlockOutput(_:)),
+                         keyEquivalent: "")
+        termMenu.addItem(withTitle: "Save Selected Transcript Text…",
+                         action: #selector(MainViewController.saveSelectedTranscript(_:)),
+                         keyEquivalent: "")
         termMenu.addItem(.separator())
 
         let readLine = termMenu.addItem(withTitle: "Read Current Line",
