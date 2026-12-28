@@ -243,6 +243,9 @@ work from anywhere in the window.
 - **Command-Shift-O** copies the output of the command the caret is in, without the prompt or
   the command itself. Inside a turn, it copies just that turn's answer rather than everything
   the program has printed since it started.
+- In the Terminal menu, **Save Output of This Command…** saves the same output to a text
+  file you choose. **Save Selected Transcript Text…** saves only the selected text, useful
+  when an interactive program has no separate turn markers. Neither action uses the clipboard.
 - **Command-Shift-E** puts the caret on the last line, so VoiceOver reads it.
 - New output only scrolls the view when the caret is already at the end. So moving back to
   re-read something holds your place, and Command-Shift-E puts you back to following along
