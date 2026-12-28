@@ -243,6 +243,14 @@ work from anywhere in the window.
 - **Command-Shift-O** copies the output of the command the caret is in, without the prompt or
   the command itself. Inside a turn, it copies just that turn's answer rather than everything
   the program has printed since it started.
+- In the Terminal menu, **Save Output of This Command…** saves the same output to a text
+  file you choose. **Save Selected Transcript Text…** saves only the selected text, useful
+  when an interactive program has no separate turn markers. Neither action uses the clipboard.
+  Both commands require the normal transcript view; they are unavailable during a full-screen
+  terminal application. For Codex, the documented `--no-alt-screen` launch option may make
+  transcript selection available; it does not guarantee automatic turn detection. Test it in
+  a separate session before relying on it. Codex also documents its own `/export` command for
+  saving a complete conversation; availability depends on the installed CLI version.
 - **Command-Shift-E** puts the caret on the last line, so VoiceOver reads it.
 - New output only scrolls the view when the caret is already at the end. So moving back to
   re-read something holds your place, and Command-Shift-E puts you back to following along
