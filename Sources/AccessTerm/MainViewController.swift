@@ -1,4 +1,5 @@
 import AppKit
+import UniformTypeIdentifiers
 
 /// Three parts, top to bottom:
 ///  1. Transcript: a read-only NSTextView. VoiceOver drives it with the caret, so up/down read
@@ -509,28 +510,82 @@ final class MainViewController: NSViewController,
         land(on: blocks[target])
     }
 
+    /// Use the same command or recognized turn boundaries for copy and save.
+    /// Do not claim that an unmarked interactive program has separate turns.
+    private func outputForBlock(at line: Int) -> (text: String, lineCount: Int)? {
+        let blocks = session.commandBlocks
+        guard let index = blockIndex(containing: line, in: blocks) ?? blocks.indices.last else {
+            return nil
+        }
+        let block = blocks[index]
+        let source = block.turns.last { $0.allLines.lowerBound <= line } ?? block
+        let output = source.outputLines.clamped(to: transcript.lines.indices)
+        guard !output.isEmpty else { return nil }
+        return (output.map { transcript.lines[$0] }.joined(separator: "\n") + "\n", output.count)
+    }
+
     @objc func copyBlockOutput(_ sender: Any?) {
         guard screenLines == nil else {
             announcer.announceNow("Not available while a full-screen program is running")
             return
         }
-        let blocks = session.commandBlocks
-        guard let index = blockIndex(containing: caretLine, in: blocks) ?? blocks.indices.last else {
+        guard let output = outputForBlock(at: caretLine) else {
             announcer.announceNow("No output to copy")
             return
         }
-        let block = blocks[index]
-        // Inside a turn, "the output" is the answer to that question, not everything the
-        // program has printed since it started.
-        let source = block.turns.last { $0.allLines.lowerBound <= caretLine } ?? block
-        let output = source.outputLines.clamped(to: transcript.lines.indices)
-        guard !output.isEmpty else {
-            announcer.announceNow("No output to copy")
+        copyToPasteboard(output.text, announce: "Copied output, \(output.lineCount) "
+                         + (output.lineCount == 1 ? "line" : "lines"))
+    }
+
+    @objc func saveSelectedTranscript(_ sender: Any?) {
+        guard screenLines == nil else {
+            announcer.announceNow("Not available while a full-screen program is running")
             return
         }
-        let text = output.map { transcript.lines[$0] }.joined(separator: "\n") + "\n"
-        copyToPasteboard(text, announce: "Copied output, \(output.count) "
-                         + (output.count == 1 ? "line" : "lines"))
+        let selection = textView.selectedRange()
+        let text = textView.string as NSString
+        guard selection.length > 0,
+              selection.location <= text.length,
+              selection.length <= text.length - selection.location else {
+            announcer.announceNow("Select the transcript text you want to save first")
+            return
+        }
+        saveTranscriptText(text.substring(with: selection))
+    }
+
+    @objc func saveBlockOutput(_ sender: Any?) {
+        guard screenLines == nil else {
+            announcer.announceNow("Not available while a full-screen program is running")
+            return
+        }
+        guard let output = outputForBlock(at: caretLine) else {
+            announcer.announceNow("No output to save")
+            return
+        }
+        saveTranscriptText(output.text)
+    }
+
+    /// Native save sheet, opened only by an explicit menu action. The text is captured
+    /// now so a running command cannot expand the selection while the sheet is open.
+    /// No automatic saving, clipboard access, upload, or transcript-content announcement.
+    private func saveTranscriptText(_ text: String) {
+        guard let window = view.window, window.attachedSheet == nil else {
+            announcer.announceNow("Finish the current dialog before saving")
+            return
+        }
+        let panel = NSSavePanel()
+        panel.title = "Save Transcript Text"
+        panel.nameFieldStringValue = "AccessTerm Output.txt"
+        panel.allowedContentTypes = [.plainText]
+        panel.beginSheetModal(for: window) { [weak self] response in
+            guard response == .OK, let url = panel.url else { return }
+            do {
+                try text.write(to: url, atomically: true, encoding: .utf8)
+                self?.announcer.announceNow("Transcript text saved")
+            } catch {
+                self?.announcer.announceNow("Could not save transcript text")
+            }
+        }
     }
 
     /// Lines the app writes itself -- the ready message, the exit message. They go through
